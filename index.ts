@@ -36,7 +36,7 @@ const cookieOptions:CookieOptions={
     sameSite:'lax'
 }
 app.use(cors({
-    origin:['https://www.asinova.es','http://localhost:3000','http://localhost:4000'],
+    origin:['https://www.asinova.es','http://localhost:3000','http://localhost:4000','https://dev.asinova.es'],
     credentials:true,
     methods:['GET','POST','PUT','DELETE'],
     allowedHeaders:['Content-Type','X-register-key','Authorization'],
