@@ -19,7 +19,7 @@ export function initSocket(server:http.Server){
         pingTimeout:5000,
         pingInterval: 5000,
         cors:{
-            origin:['https://www.asinova.es', 'http://localhost:3000','http://localhost:4000'],
+            origin:['https://www.asinova.es', 'http://localhost:3000','http://localhost:4000','https://dev.asinova.es'],
             credentials:true
         }
     })
@@ -47,7 +47,7 @@ export function initSocket(server:http.Server){
             next()
         }catch(err){
             console.error('Error de base de datos al autenticar el socket:',err)
-            next(new Error('ERROR_INTERNO'))
+            return next(new Error('ERROR_INTERNO'))
         }
     })
     io.on("connection",(socket)=>{
