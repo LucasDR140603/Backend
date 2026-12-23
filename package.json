@@ -25,7 +25,7 @@
     "libphonenumber-js": "^1.12.39",
     "multer": "^2.1.1",
     "mysql": "^2.18.1",
-    "nodemailer": "^9.0.3",
+    "nodemailer": "^11.1.0",
     "pg": "^8.20.0",
     "socket.io": "^4.8.3"
   },

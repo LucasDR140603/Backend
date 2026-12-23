@@ -102,7 +102,7 @@ router.put('',async(req,res)=>{
             const comparaciones=claves.map((x)=>bcrypt.compare(req.body.clave,x.clave))
             var repeticiones=await Promise.all(comparaciones)
             if (repeticiones.includes(true)){
-                return res.status(403).json("Contraseña repetida")
+                return res.status(403).json("Error")
             }
         }
     }
@@ -140,7 +140,7 @@ router.put('/:campo',async(req,res)=>{
             const comparaciones=claves.map((x)=>bcrypt.compare(valor,x.clave))
             var repeticiones=await Promise.all(comparaciones)
             if (repeticiones.includes(true)){
-                return res.status(403).json("Contraseña repetida")
+                return res.status(403).json("Error")
             }
         }
         valor=await bcrypt.hash(valor,10)

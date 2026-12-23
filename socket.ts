@@ -23,21 +23,31 @@ export function initSocket(server:http.Server){
             credentials:true
         }
     })
-    io.use((socket,next)=>{
+    io.use(async(socket,next)=>{
         const token=getToken(socket)
         if (!token){
             return next(new Error('NO_AUTORIZADO'))
         }
+        let payload:any
         try{
-            jwt.verify(token,process.env.JWT_SECRET!,async(err:jwt.VerifyErrors | null,user:any)=>{
-                if (err) return next(new Error("TOKEN_INVÁLIDO"))
-                let result=await pool.query('select id,administrador from usuarios where id=$1 and operativo=true;',[user.id])
-                if (result.rows.length==0) return next(new Error("Usuario no encontrado o no disponible"))
-                socket.user=result.rows[0]
-                next()
-            })
-        }catch(err){
+            payload=jwt.verify(token,process.env.JWT_SECRET!)
+        }catch{
             next(new Error("TOKEN_INVÁLIDO"))
+        }
+        if (!payload.id){
+            return next(new Error('TOKEN_INVÁLIDO'))
+        }
+        try{
+            const result=await pool.query('select id,administrador from usuarios where id=$1 and operativo=true',[payload.id])
+            if (result.rows.length==0){
+                return next(new Error('Usuario no encontrado o no disponible'))
+            }
+            socket.user=result.rows[0]
+            // socket.data.caduca=payload.exp*1000
+            next()
+        }catch(err){
+            console.error('Error de base de datos al autenticar el socket:',err)
+            next(new Error('ERROR_INTERNO'))
         }
     })
     io.on("connection",(socket)=>{
@@ -49,6 +59,8 @@ export function initSocket(server:http.Server){
             console.log(`ERROR: ${err}`)
             socket.disconnect()
         })
+        // const temporizador=setTimeout(()=>socket.disconnect(true),socket.data.caduca-Date.now())
+        // socket.on('disconnect',()=>clearTimeout(temporizador))
     })
     return io
 }

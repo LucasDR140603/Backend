@@ -6,7 +6,7 @@ types.setTypeParser(1700, function(val) {
 });
 const datos_conexion={
     host:process.env.DB_HOST || 'localhost',
-    user:'postgres',
+    user:process.env.DB_USER || 'postgres',
     port:5432,
     password:process.env.PASSWORD!.replaceAll(`'`,''),
     database:'grp'
