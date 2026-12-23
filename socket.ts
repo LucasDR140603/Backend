@@ -32,7 +32,7 @@ export function initSocket(server:http.Server){
         try{
             payload=jwt.verify(token,process.env.JWT_SECRET!)
         }catch{
-            next(new Error("TOKEN_INVÁLIDO"))
+            return next(new Error("TOKEN_INVÁLIDO"))
         }
         if (!payload.id){
             return next(new Error('TOKEN_INVÁLIDO'))

@@ -208,7 +208,7 @@ app.post(`${api}recuperar`,strictLimiter,async(req,res)=>{
     const user=req.body.user
     let result=await pool.query('select id,email from usuarios where (lower(nick)=$1 or lower(email)=$1) and operativo=true;',[user.toLowerCase()])
     if (result.rows.length>0){
-        const cod=(Math.floor(Math.random()*1000000)+"").toString().padStart(6,'0')
+        const cod=crypto.randomInt(1000000).toString().padStart(6,'0')
         const mailOptions={
             from:email_config.auth.user,
             to:result.rows[0].email,
