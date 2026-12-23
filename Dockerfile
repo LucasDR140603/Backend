@@ -1,7 +1,7 @@
 FROM node:22
 WORKDIR /app
-COPY package.json ./
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci
 COPY . .
 EXPOSE 8080
 CMD ["node","."]
