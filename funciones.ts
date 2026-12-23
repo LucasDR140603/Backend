@@ -41,29 +41,38 @@ export function jwtear(x:Record<string,any>){
     const refreshToken=jwt.sign(payload,process.env.JWT_SECRET_REFRESH!,{expiresIn:'7d'})
     return {usuario:x,token:token,refreshToken:refreshToken}
 }
-export function authenticate(req:Request,res:Response,next:NextFunction){
+export async function authenticate(req:Request,res:Response,next:NextFunction){
     const authHeader=req.headers['authorization']
     const token=req.cookies?.token || (authHeader && authHeader.split(' ')[1])
     if (token==null){return res.sendStatus(401)}
-    jwt.verify(token,process.env.JWT_SECRET!,async(err:jwt.VerifyErrors | null,user:any)=>{
-        if (err || !user.id) return res.status(401).json({error:'TOKEN_EXPIRED'})
-        let result=await pool.query('select id,administrador from usuarios where id=$1 and operativo=true;',[user.id])
-        if (result.rows.length==0) return res.status(403).json('Usuario no encontrado o no disponible')
-        req.user=result.rows[0]
-        next()
-    })
+    let payload:any
+    try{
+        payload=jwt.verify(token,process.env.JWT_SECRET!)
+    }
+    catch{
+        return res.status(401).json({error:'TOKEN_EXPIRED'})
+    }
+    if (!payload.id) return res.status(401).json({error:'TOKEN_EXPIRED'})
+    const result=await pool.query('select id,administrador from usuarios where id=$1 and operativo=true;',[payload.id])
+    if (result.rows.length==0) return res.status(403).json('Usuario no encontrado o no disponible')
+    req.user=result.rows[0]
+    next()
 }
-export function authenticate_email(req:Request,res:Response,next:NextFunction){
+export async function authenticate_email(req:Request,res:Response,next:NextFunction){
     const authHeader=req.headers['authorization']
     const token=authHeader && authHeader.split(' ')[1]
     if (token==null){return res.sendStatus(403)}
-    jwt.verify(token,process.env.JWT_SECRET!,async(err:jwt.VerifyErrors | null,user:any)=>{
-        if (err || !user.email) return res.status(401).json({error:'TOKEN_EXPIRED'})
-        let result=await pool.query('select * from usuarios where lower(email)=$1 and operativo=true;',[user.email.toLowerCase()])
-        if (result.rows.length==0) return res.status(403).json('Usuario no econtrado o no disponible')
-        req.user={...user}
-        next()
-    })
+    let payload:any
+    try{
+        payload=jwt.verify(token,process.env.JWT_SECRET!)
+    }catch{
+        return res.status(401).json({error:"TOKEN_EXPIRED"})
+    }
+    if (!payload.email) return res.status(401).json({error:'TOKEN_EXPIRED'})
+    const result=await pool.query('select * from usuarios where lower(email)=$1 and operativo=true;',[payload.email.toLowerCase()])
+    if (result.rows.length==0) return res.status(403).json('Usuario no econtrado o no disponible')
+    req.user={...payload}
+    next()
 }
 export function admin(req:Request,res:Response,next:NextFunction){
     if (!req.user || (!req.user.administrador && req.method!=='GET')){

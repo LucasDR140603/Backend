@@ -41,8 +41,8 @@ app.use(cors({
     methods:['GET','POST','PUT','DELETE'],
     allowedHeaders:['Content-Type','X-register-key','Authorization'],
 }))
-app.use(express.json({limit:'100mb'}))
-app.use(express.urlencoded({limit:'100mb',extended:true}))
+app.use(express.json({limit:'100kb'}))
+app.use(express.urlencoded({limit:'100kb',extended:true}))
 app.set('trust proxy',1)
 const api:string='/webapi/'
 const globalLimiter=rateLimit({
@@ -80,7 +80,7 @@ app.post(`${api}register`,strictLimiter,async(req,res)=>{
         const comparaciones=claves.map((x:any)=>bcrypt.compare(req.body.clave,x.clave))
         const repeticiones=await Promise.all(comparaciones)
         if (repeticiones.includes(true)){
-            return res.status(403).json('Contraseña repetida')
+            return res.status(403).json('Error')
         }
     }
     const administrador=numero==0
@@ -145,27 +145,29 @@ app.post(`${api}usuario`,authenticate,async(req,res)=>{
 app.post(`${api}refresh`,async(req,res)=>{
     const refreshToken=req.cookies?.refreshToken || req.body.refreshToken
     if (!refreshToken) return res.sendStatus(401)
-    jwt.verify(refreshToken,process.env.JWT_SECRET_REFRESH!,async(err:jwt.VerifyErrors | null,user:any)=>{
-        if (err) return res.sendStatus(403)
-        let result=await pool.query('select * from usuarios where id=$1 and operativo=true;',[user.id])
-        if (result.rows.length==0){
-            return res.status(403).json('Usuario no encontrado o no disponible')
-        }
-        else{
-            const payload={
-                id:user.id,
-            }
-            const newToken=jwt.sign(payload,process.env.JWT_SECRET!,{expiresIn:'15m'})
-            const navegador=!!req.headers.origin
-            if (navegador){
-                res.cookie('token',newToken,{...cookieOptions,maxAge:1000*60*15})
-                res.sendStatus(204)
-            }
-            else{
-                res.json({token:newToken})
-            }
-        }
-    })
+    let payload:any
+    try{
+        payload=jwt.verify(refreshToken,process.env.JWT_SECRET_REFRESH!)
+    }catch{
+        return res.sendStatus(403)
+    }
+    if (!payload.id) return res.status(401).json({error:'TOKEN_EXPIRED'})
+    const result=await pool.query('select * from usuarios where id=$1 and operativo=true;',[payload.id])
+    if (result.rows.length==0){
+        return res.status(403).json('Usuario no encontrado o no disponible')
+    }
+    const payload2={
+        id:payload.id,
+    }
+    const newToken=jwt.sign(payload2,process.env.JWT_SECRET!,{expiresIn:'15m'})
+    const navegador=!!req.headers.origin
+    if (navegador){
+        res.cookie('token',newToken,{...cookieOptions,maxAge:1000*60*15})
+        res.sendStatus(204)
+    }
+    else{
+        res.json({token:newToken})
+    }
 })
 app.post(`${api}gmail`,strictLimiter,async(req,res)=>{
     try{
@@ -206,7 +208,7 @@ app.post(`${api}recuperar`,strictLimiter,async(req,res)=>{
     const user=req.body.user
     let result=await pool.query('select id,email from usuarios where (lower(nick)=$1 or lower(email)=$1) and operativo=true;',[user.toLowerCase()])
     if (result.rows.length>0){
-        const cod=(Math.floor(Math.random()*10000)+"").padStart(4,'0')
+        const cod=(Math.floor(Math.random()*1000000)+"").padStart(4,'0')
         const mailOptions={
             from:email_config.auth.user,
             to:result.rows[0].email,
@@ -245,7 +247,7 @@ app.post(`${api}cambiarclave`,strictLimiter,authenticate_email,async(req,res)=>{
             const comparaciones=claves.map((x:any)=>bcrypt.compare(req.body.clave,x.clave))
             var repeticiones=await Promise.all(comparaciones)
             if (repeticiones.includes(true)){
-                return res.status(403).json("Contraseña repetida")
+                return res.status(403).json("Error")
             }
         }
         await pool.query('update usuarios set clave=$1 where lower(email)=$2',[await bcrypt.hash(req.body.clave,10),req.user.email!.toLowerCase()])
